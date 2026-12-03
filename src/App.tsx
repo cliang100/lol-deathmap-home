@@ -9,9 +9,10 @@ import type { Project } from './riftScene'
 // `at` is the column a line points to, on the same unit board as gameToPlane.
 type Callout = { side: 'left' | 'right'; big: string; text: string; at?: [number, number] }
 const CALLOUTS: Callout[] = [
-  { side: 'left', big: '27%', text: 'of deaths were in the river, 14 of 51', at: [0.154, 0.165] },
+  // Anchored cards sit on the side their column starts on, so the lines don't cross.
+  { side: 'left', big: 'Zed', text: 'killed them 10 times, 3 in the top-side river', at: [-0.141, -0.132] },
   { side: 'left', big: '19 of 51', text: 'deaths came before 14:00' },
-  { side: 'right', big: 'Zed', text: 'killed them 10 times, 3 in the top-side river', at: [-0.141, -0.132] },
+  { side: 'right', big: '27%', text: 'of deaths (14 of 51) were in the river', at: [0.154, 0.165] },
   { side: 'right', big: 'Drag', text: 'to turn the Rift. Taller columns mean more deaths in that spot.' },
 ]
 
