@@ -121,26 +121,9 @@ function App() {
 
       <section className="preview">
         <RiftHero />
-        <p className="preview-caption">Sample data. The taller the column, the more deaths in that spot.</p>
+        <p className="preview-caption">Sample data. Taller columns mean more deaths in that spot. Drag to turn the map.</p>
       </section>
 
-      <section className="how-it-works">
-        <h2>How it works</h2>
-        <div className="steps-row">
-          <div className="step">
-            <p className="step-number">1</p>
-            <p>Enter your Riot ID</p>
-          </div>
-          <div className="step">
-            <p className="step-number">2</p>
-            <p>We pull your recent Summoner's Rift games</p>
-          </div>
-          <div className="step">
-            <p className="step-number">3</p>
-            <p>See your death hotspots, filter by game or phase, and find who kills you most</p>
-          </div>
-        </div>
-      </section>
       </main>
       <footer className="site-footer">
         <p>
