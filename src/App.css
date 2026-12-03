@@ -1,10 +1,11 @@
 :root {
-  --bg: #0E0F13;
-  --surface: #15171C;
-  --surface-2: #1C1F26;
-  --border: rgba(255, 255, 255, 0.06);
-  --text: #E6E8EC;
-  --muted: #8A8F9A;
+  /* Same blue-black palette as the results page. */
+  --bg: #070B14;
+  --surface: #0E1524;
+  --surface-2: #152036;
+  --border: rgba(150, 180, 230, 0.1);
+  --text: #E6EAF2;
+  --muted: #8D98AD;
   --accent: #E8B34C;
   --loss: #E5534B;
   --lit-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
@@ -13,8 +14,12 @@
 
 body {
   font-family: 'Inter', sans-serif;
-  background: var(--bg);
-  background-image: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232, 179, 76, 0.06), var(--bg));
+  /* Blue side glows from the bottom left and red side from the top right, where the bases sit on the map. */
+  background:
+    radial-gradient(ellipse 55% 45% at 0% 100%, rgba(40, 110, 235, 0.16), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 100% 0%, rgba(225, 50, 60, 0.13), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232, 179, 76, 0.05), transparent),
+    var(--bg);
   background-attachment: fixed;
   color: var(--text);
   display: flex;
