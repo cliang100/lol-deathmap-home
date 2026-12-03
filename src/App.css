@@ -152,6 +152,12 @@ body {
   text-align: center;
 }
 
+.how-it-works h2 {
+  font-family: 'Oswald', sans-serif;
+  font-weight: 500;
+  font-size: 28px;
+}
+
 .steps-row {
   display: flex;
   justify-content: center;
