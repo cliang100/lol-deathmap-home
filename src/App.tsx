@@ -1,11 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { buildResultsUrl, buildSampleUrl } from './redirect'
 import { parseRiotId } from './parseRiotId'
 import previewUrl from './assets/preview.webp'
+import type { Project } from './riftScene'
+
+// Facts about the sample player (the results site's sample.json, same deaths as sampleDeaths.ts); update together.
+// `at` is the column a line points to, on the same unit board as gameToPlane.
+type Callout = { side: 'left' | 'right'; big: string; text: string; at?: [number, number] }
+const CALLOUTS: Callout[] = [
+  { side: 'left', big: '27%', text: 'of deaths were in the river, 14 of 51', at: [0.154, 0.165] },
+  { side: 'left', big: '19 of 51', text: 'deaths came before 14:00' },
+  { side: 'right', big: 'Zed', text: 'killed them 10 times, 3 in the top-side river', at: [-0.141, -0.132] },
+  { side: 'right', big: 'Drag', text: 'to turn the Rift. Taller columns mean more deaths in that spot.' },
+]
+
+function CalloutCard({ callout, cardRef }: { callout: Callout; cardRef: (el: HTMLDivElement | null) => void }) {
+  return (
+    <div ref={cardRef} className={`callout${callout.at ? ' anchored' : ''}`}>
+      <p className="callout-big">{callout.big}</p>
+      <p className="callout-text">{callout.text}</p>
+    </div>
+  )
+}
 
 // Three.js loads after the page, so search works right away; no WebGL falls back to the screenshot.
-function RiftHero() {
+function RiftHero({ onFrame }: { onFrame: (project: Project) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
 
@@ -14,19 +34,74 @@ function RiftHero() {
     let cancelled = false
     import('./riftScene')
       .then(({ mountRiftScene }) => {
-        if (!cancelled && ref.current) cleanup = mountRiftScene(ref.current)
+        if (!cancelled && ref.current) cleanup = mountRiftScene(ref.current, onFrame)
       })
       .catch(() => setFailed(true))
     return () => {
       cancelled = true
       cleanup?.()
     }
-  }, [])
+  }, [onFrame])
 
   if (failed) {
     return <img src={previewUrl} width={1736} height={1513} alt="Results page with sample data: death heatmap, match history and stats" />
   }
   return <div ref={ref} className="rift-scene" />
+}
+
+// Callouts flank the map; lines run from the anchored ones to their columns and follow them as the board turns.
+function RiftPreview() {
+  const sectionRef = useRef<HTMLElement>(null)
+  const cards = useRef<(HTMLDivElement | null)[]>([])
+  const lines = useRef<(SVGGElement | null)[]>([])
+
+  const onFrame = useCallback((project: Project) => {
+    const box = sectionRef.current?.getBoundingClientRect()
+    if (!box) return
+    CALLOUTS.forEach((c, i) => {
+      const card = cards.current[i]?.getBoundingClientRect()
+      const g = lines.current[i]
+      if (!c.at || !card || !g) return
+      const [px, py] = project(...c.at)
+      const x1 = (c.side === 'left' ? card.right : card.left) - box.left
+      const y1 = card.top + card.height / 2 - box.top
+      const [line, dot] = g.children
+      line.setAttribute('x1', String(x1))
+      line.setAttribute('y1', String(y1))
+      line.setAttribute('x2', String(px - box.left))
+      line.setAttribute('y2', String(py - box.top))
+      dot.setAttribute('cx', String(px - box.left))
+      dot.setAttribute('cy', String(py - box.top))
+      g.removeAttribute('visibility')
+    })
+  }, [])
+
+  const column = (side: Callout['side']) => (
+    <div className={`callouts ${side}`}>
+      {CALLOUTS.map((c, i) => c.side === side && (
+        <CalloutCard key={i} callout={c} cardRef={el => { cards.current[i] = el }} />
+      ))}
+    </div>
+  )
+
+  return (
+    <section ref={sectionRef} className="preview">
+      {column('left')}
+      <div className="preview-map">
+        <RiftHero onFrame={onFrame} />
+      </div>
+      {column('right')}
+      <svg className="callout-lines" aria-hidden="true">
+        {CALLOUTS.map((c, i) => c.at && (
+          <g key={i} ref={el => { lines.current[i] = el }} visibility="hidden">
+            <line />
+            <circle r="6" />
+          </g>
+        ))}
+      </svg>
+      <p className="preview-caption">Sample data from a made-up player.</p>
+    </section>
+  )
 }
 
 function App() {
@@ -119,10 +194,7 @@ function App() {
         </a>
       </section>
 
-      <section className="preview">
-        <RiftHero />
-        <p className="preview-caption">Sample data. Taller columns mean more deaths in that spot. Drag to turn the map.</p>
-      </section>
+      <RiftPreview />
 
       </main>
       <footer className="site-footer">

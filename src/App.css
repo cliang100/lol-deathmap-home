@@ -7,6 +7,8 @@
   --muted: #8A8F9A;
   --accent: #E8B34C;
   --loss: #E5534B;
+  --lit-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 16px rgba(0, 0, 0, 0.3);
 }
 
 body {
@@ -162,8 +164,18 @@ body {
 }
 
 .preview {
-  width: min(1040px, 100%);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 820px) minmax(180px, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: min(1400px, 100%);
   margin: 32px auto 0;
+}
+
+/* A warm glow under the board so it sits in light instead of on a flat page. */
+.preview-map {
+  background: radial-gradient(closest-side, rgba(232, 179, 76, 0.09), transparent);
 }
 
 .rift-scene {
@@ -171,7 +183,98 @@ body {
   aspect-ratio: 16 / 10;
 }
 
+.callouts {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+.callouts.left {
+  align-items: flex-end;
+}
+
+.callout {
+  width: min(250px, 100%);
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: var(--lit-edge), var(--card-shadow);
+  text-align: left;
+}
+
+.callout.anchored {
+  border: 1px solid rgba(232, 179, 76, 0.35);
+}
+
+.callout-big {
+  margin: 0;
+  font-family: 'Oswald', sans-serif;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+.callout-text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.callout-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.callout-lines line {
+  stroke: rgba(232, 179, 76, 0.55);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.callout-lines circle {
+  fill: rgba(232, 179, 76, 0.25);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+@media (max-width: 900px) {
+  .preview {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .preview-map {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .callouts {
+    gap: 16px;
+  }
+
+  .callouts.left {
+    align-items: stretch;
+  }
+
+  .callout {
+    width: auto;
+  }
+
+  .callout-lines {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
+  .preview {
+    grid-template-columns: 1fr;
+  }
+
   .rift-scene {
     aspect-ratio: 1;
   }
@@ -190,7 +293,8 @@ body {
 }
 
 .preview-caption {
-  margin: 8px 0 0;
+  grid-column: 1 / -1;
+  margin: 0;
   text-align: center;
   font-size: 13px;
   color: var(--muted);

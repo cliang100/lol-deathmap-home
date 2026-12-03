@@ -11,9 +11,13 @@ const MAX_ELEVATION = 1.35
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
+// Map point (x, z on the unit board) to viewport pixels, as drawn this frame.
+export type Project = (x: number, z: number) => [number, number]
+
 // Renders only while columns rise, the board is dragged or it coasts to a stop.
+// onFrame runs after each render, so overlays can follow the board as it turns.
 // Throws if WebGL is unavailable, so the caller can show the flat screenshot instead.
-export function mountRiftScene(container: HTMLElement): () => void {
+export function mountRiftScene(container: HTMLElement, onFrame?: (project: Project) => void): () => void {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
@@ -67,6 +71,13 @@ export function mountRiftScene(container: HTMLElement): () => void {
     return { column, height: 0.03 + 0.3 * t, delay: (1 - t) * STAGGER_MS }
   })
 
+  const point = new THREE.Vector3()
+  const project: Project = (x, z) => {
+    point.set(x, 0, z).applyMatrix4(rig.matrixWorld).project(camera)
+    const box = container.getBoundingClientRect()
+    return [box.left + (point.x + 1) / 2 * box.width, box.top + (1 - point.y) / 2 * box.height]
+  }
+
   let start = 0
   let frame = 0
   let drag: { id: number; x: number; y: number; at: number } | null = null
@@ -90,6 +101,7 @@ export function mountRiftScene(container: HTMLElement): () => void {
     camera.position.set(0, distance * Math.sin(view.elevation), distance * Math.cos(view.elevation))
     camera.lookAt(0, 0.02, 0.14)
     renderer.render(scene, camera)
+    onFrame?.(project)
 
     const rising = elapsed < RISE_MS + STAGGER_MS
     frame = rising || drag || view.spin ? requestAnimationFrame(tick) : 0
