@@ -1,3 +1,4 @@
+// Same scene as the results page's 3D view (lol-deathmap-results/rift3d/riftScene.js); keep the two in step.
 import * as THREE from 'three'
 import riftUrl from './assets/rift.png'
 import { clusterDeaths, gameToPlane, heatColor } from './pillars'
@@ -5,8 +6,12 @@ import { sampleDeaths } from './sampleDeaths'
 
 const RISE_MS = 1400
 const STAGGER_MS = 500
+const MIN_ELEVATION = 0.3
+const MAX_ELEVATION = 1.35
 
-// Renders only while columns rise or the tilt eases toward the mouse; idle otherwise.
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+// Renders only while columns rise, the board is dragged or it coasts to a stop.
 // Throws if WebGL is unavailable, so the caller can show the flat screenshot instead.
 export function mountRiftScene(container: HTMLElement): () => void {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -15,29 +20,28 @@ export function mountRiftScene(container: HTMLElement): () => void {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   const canvas = renderer.domElement
+  canvas.tabIndex = 0
   canvas.setAttribute('role', 'img')
-  canvas.setAttribute('aria-label', 'Summoner\'s Rift in 3D with sample deaths as glowing columns, tallest where deaths pile up')
+  canvas.setAttribute('aria-label', 'Summoner\'s Rift in 3D with sample deaths as columns, tallest where deaths pile up. Drag or use the arrow keys to turn it.')
   container.appendChild(canvas)
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 10)
-  camera.position.set(0, 1.15, 1.45)
-  camera.lookAt(0, 0.02, 0.14)
+  // Starts turned 45° so the blue base sits nearest the viewer and the river runs across.
+  const view = { yaw: 0, elevation: 0.67, spin: 0 }
 
-  // Turned 45° so the blue base sits nearest the viewer and the river runs across.
   const rig = new THREE.Group()
-  rig.rotation.y = Math.PI / 4
   scene.add(rig)
 
   const texture = new THREE.TextureLoader().load(riftUrl, () => wake())
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
-  const map = new THREE.Mesh(
+  const board = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ map: texture, color: 0x8a8a8a }),
   )
-  map.rotation.x = -Math.PI / 2
-  rig.add(map)
+  board.rotation.x = -Math.PI / 2
+  rig.add(board)
 
   const glow = glowTexture()
   const clusters = clusterDeaths(sampleDeaths.map(([x, y]) => gameToPlane(x, y)), 0.035)
@@ -65,39 +69,73 @@ export function mountRiftScene(container: HTMLElement): () => void {
 
   let start = 0
   let frame = 0
-  const tilt = { x: 0, y: 0 }
-  const target = { x: 0, y: 0 }
+  let drag: { id: number; x: number; y: number; at: number } | null = null
 
   function tick(now: number) {
     if (!start) start = now
     const elapsed = reduceMotion ? Infinity : now - start
     for (const { column, height, delay } of columns) {
-      const p = Math.min(1, Math.max(0, (elapsed - delay) / RISE_MS))
+      const p = clamp((elapsed - delay) / RISE_MS, 0, 1)
       column.scale.y = Math.max(0.0001, height * (1 - (1 - p) ** 3))
     }
-    tilt.x += (target.x - tilt.x) * 0.08
-    tilt.y += (target.y - tilt.y) * 0.08
-    rig.rotation.y = Math.PI / 4 + tilt.x * 0.22
-    rig.rotation.x = tilt.y * 0.08
+
+    if (!drag) {
+      view.yaw += view.spin
+      view.spin *= 0.92
+      if (Math.abs(view.spin) < 0.0005) view.spin = 0
+    }
+    rig.rotation.y = Math.PI / 4 + view.yaw
+    // Narrow boxes (phones) need the camera further back to fit the turned board.
+    const distance = Math.max(1.85, 2.55 / camera.aspect)
+    camera.position.set(0, distance * Math.sin(view.elevation), distance * Math.cos(view.elevation))
+    camera.lookAt(0, 0.02, 0.14)
     renderer.render(scene, camera)
 
     const rising = elapsed < RISE_MS + STAGGER_MS
-    const easing = Math.abs(target.x - tilt.x) + Math.abs(target.y - tilt.y) > 0.001
-    frame = rising || easing ? requestAnimationFrame(tick) : 0
+    frame = rising || drag || view.spin ? requestAnimationFrame(tick) : 0
   }
 
   function wake() {
     if (!frame) frame = requestAnimationFrame(tick)
   }
 
-  function onPointerMove(e: PointerEvent) {
-    if (e.pointerType !== 'mouse') return
-    const r = container.getBoundingClientRect()
-    target.x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)))
-    target.y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / innerHeight))
+  // Touch: horizontal swipes turn the board, vertical ones still scroll the page (touch-action: pan-y).
+  canvas.addEventListener('pointerdown', e => {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() }
+    canvas.setPointerCapture(e.pointerId)
+    canvas.classList.add('dragging')
+    view.spin = 0
+    wake()
+  })
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return
+    const turn = (e.clientX - drag.x) * 0.008
+    view.yaw += turn
+    view.spin = reduceMotion ? 0 : turn
+    view.elevation = clamp(view.elevation + (e.clientY - drag.y) * 0.005, MIN_ELEVATION, MAX_ELEVATION)
+    drag.x = e.clientX
+    drag.y = e.clientY
+    drag.at = performance.now()
+  })
+  const endDrag = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return
+    if (performance.now() - drag.at > 80) view.spin = 0 // held still before letting go: no coasting
+    drag = null
+    canvas.classList.remove('dragging')
     wake()
   }
-  if (!reduceMotion) addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerup', endDrag)
+  canvas.addEventListener('pointercancel', endDrag)
+
+  const keySteps: Record<string, [number, number]> = { ArrowLeft: [-0.26, 0], ArrowRight: [0.26, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }
+  canvas.addEventListener('keydown', e => {
+    const step = keySteps[e.key]
+    if (!step) return
+    e.preventDefault()
+    view.yaw += step[0]
+    view.elevation = clamp(view.elevation + step[1], MIN_ELEVATION, MAX_ELEVATION)
+    wake()
+  })
 
   const resize = new ResizeObserver(() => {
     const { clientWidth: w, clientHeight: h } = container
@@ -105,13 +143,12 @@ export function mountRiftScene(container: HTMLElement): () => void {
     renderer.setSize(w, h, false) // CSS sizes the canvas; avoids a resize feedback loop
     camera.aspect = w / h
     camera.updateProjectionMatrix()
-    if (texture.image) renderer.render(scene, camera)
+    wake()
   })
   resize.observe(container)
 
   return () => {
     cancelAnimationFrame(frame)
-    removeEventListener('pointermove', onPointerMove)
     resize.disconnect()
     scene.traverse(obj => {
       if (obj instanceof THREE.Mesh) {
