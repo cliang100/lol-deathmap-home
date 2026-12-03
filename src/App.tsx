@@ -1,8 +1,33 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { buildResultsUrl, buildSampleUrl } from './redirect'
 import { parseRiotId } from './parseRiotId'
 import previewUrl from './assets/preview.webp'
+
+// Three.js loads after the page, so search works right away; no WebGL falls back to the screenshot.
+function RiftHero() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let cleanup: (() => void) | undefined
+    let cancelled = false
+    import('./riftScene')
+      .then(({ mountRiftScene }) => {
+        if (!cancelled && ref.current) cleanup = mountRiftScene(ref.current)
+      })
+      .catch(() => setFailed(true))
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
+  }, [])
+
+  if (failed) {
+    return <img src={previewUrl} width={1736} height={1513} alt="Results page with sample data: death heatmap, match history and stats" />
+  }
+  return <div ref={ref} className="rift-scene" />
+}
 
 function App() {
   const [riotId, setRiotId] = useState('')
@@ -95,22 +120,8 @@ function App() {
       </section>
 
       <section className="preview">
-        <img src={previewUrl} width={1736} height={1513} alt="Results page with sample data: death heatmap, match history and stats" />
-      </section>
-
-      <section className="features">
-        <div className="feature-card">
-          <h2>Death heatmap</h2>
-          <p>See where on the map your deaths cluster, and which area is worst.</p>
-        </div>
-        <div className="feature-card">
-          <h2>Filter by game or phase</h2>
-          <p>Pick a single match, or show only early, mid or late deaths.</p>
-        </div>
-        <div className="feature-card">
-          <h2>Stats at a glance</h2>
-          <p>Total deaths, most common killer, win rate, and average time of death.</p>
-        </div>
+        <RiftHero />
+        <p className="preview-caption">Sample data. The taller the column, the more deaths in that spot.</p>
       </section>
 
       <section className="how-it-works">
@@ -126,7 +137,7 @@ function App() {
           </div>
           <div className="step">
             <p className="step-number">3</p>
-            <p>See your death hotspots</p>
+            <p>See your death hotspots, filter by game or phase, and find who kills you most</p>
           </div>
         </div>
       </section>

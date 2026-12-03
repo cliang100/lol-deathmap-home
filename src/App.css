@@ -166,7 +166,7 @@ body {
 }
 
 .step {
-  max-width: 160px;
+  max-width: 200px;
   color: var(--muted);
 }
 
@@ -200,47 +200,33 @@ body {
   color: var(--muted);
 }
 
-.features {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  width: min(900px, 100%);
-  margin: 56px auto 0;
-}
-
-.feature-card {
-  flex: 1;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
-  text-align: left;
-}
-
-.feature-card h2 {
-  font-family: 'Oswald', sans-serif;
-  font-weight: 500;
-  font-size: 20px;
-  color: var(--accent);
-  margin: 0 0 8px;
-}
-
-.feature-card p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-@media (max-width: 600px) {
-  .features {
-    flex-direction: column;
-  }
-}
-
 .preview {
   width: min(900px, 100%);
   margin: 48px auto 0;
+}
+
+.rift-scene {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+
+@media (max-width: 600px) {
+  .rift-scene {
+    aspect-ratio: 1;
+  }
+}
+
+.rift-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.preview-caption {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .preview img {
