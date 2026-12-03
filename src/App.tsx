@@ -196,6 +196,24 @@ function App() {
 
       <RiftPreview />
 
+      <section className="how-it-works" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <ol className="steps">
+          <li>
+            <h3>Enter your Riot ID</h3>
+            <p>Pick your region and type Name#TAG, or try the sample.</p>
+          </li>
+          <li>
+            <h3>We read your games</h3>
+            <p>Every death's spot and time comes from Riot's match timelines, 10 games at a time.</p>
+          </li>
+          <li>
+            <h3>See where you die</h3>
+            <p>Turn the Rift in 3D, flatten it to a heatmap, then filter by game or by early, mid and late.</p>
+          </li>
+        </ol>
+      </section>
+
       </main>
       <footer className="site-footer">
         <p>
